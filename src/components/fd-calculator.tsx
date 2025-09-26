@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -26,6 +27,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Loader2, Sparkles } from "lucide-react";
 
 import { suggestInterestRates, type InterestRateSuggestionsOutput } from "@/ai/flows/interest-rate-suggestions";
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from "./ui/chart";
 
 const formSchema = z.object({
   principal: z.coerce.number().min(1, { message: "Principal must be at least 1." }),
@@ -104,6 +106,22 @@ export default function FdCalculator() {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(value);
+  };
+
+  const chartData = result ? [
+    { name: 'Principal Amount', value: result.principal, fill: 'hsl(var(--chart-2))' },
+    { name: 'Total Interest Earned', value: result.interestEarned, fill: 'hsl(var(--accent))' },
+  ] : [];
+
+  const chartConfig = {
+    principal: {
+      label: "Principal Amount",
+      color: "hsl(var(--chart-2))",
+    },
+    interest: {
+      label: "Total Interest Earned",
+      color: "hsl(var(--accent))",
+    },
   };
 
   return (
@@ -203,14 +221,49 @@ export default function FdCalculator() {
             <CardHeader>
               <CardTitle className="font-headline text-2xl">Calculation Results</CardTitle>
             </CardHeader>
-            <CardContent className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-              <div className="flex flex-col rounded-lg border bg-card p-6 shadow-inner">
-                <p className="mb-2 text-sm text-muted-foreground">Maturity Amount</p>
-                <p className="font-headline text-3xl font-bold text-primary">{formatCurrency(result.maturityAmount)}</p>
+            <CardContent className="space-y-8">
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                <div className="flex flex-col rounded-lg border bg-card p-6 shadow-inner">
+                  <p className="mb-2 text-sm text-muted-foreground">Maturity Amount</p>
+                  <p className="font-headline text-3xl font-bold text-primary">{formatCurrency(result.maturityAmount)}</p>
+                </div>
+                <div className="flex flex-col rounded-lg border bg-card p-6 shadow-inner">
+                  <p className="mb-2 text-sm text-muted-foreground">Total Interest Earned</p>
+                  <p className="font-headline text-3xl font-bold text-primary">{formatCurrency(result.interestEarned)}</p>
+                </div>
               </div>
-              <div className="flex flex-col rounded-lg border bg-card p-6 shadow-inner">
-                <p className="mb-2 text-sm text-muted-foreground">Total Interest Earned</p>
-                <p className="font-headline text-3xl font-bold text-primary">{formatCurrency(result.interestEarned)}</p>
+
+              <div className="text-center">
+                 <h3 className="font-headline text-xl font-semibold mb-4">
+                  Principal vs. Interest
+                </h3>
+                 <ChartContainer config={chartConfig} className="mx-auto aspect-square h-[250px]">
+                    <PieChart>
+                      <ChartTooltip
+                        cursor={false}
+                        content={<ChartTooltipContent 
+                          hideLabel 
+                          formatter={(value, name) => (
+                            <div className="flex flex-col">
+                              <span className="font-bold">{name}</span>
+                              <span>{formatCurrency(value as number)}</span>
+                            </div>
+                          )}
+                        />}
+                      />
+                      <Pie
+                        data={chartData}
+                        dataKey="value"
+                        nameKey="name"
+                        innerRadius={60}
+                        strokeWidth={5}
+                      >
+                         {chartData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.fill} />
+                        ))}
+                      </Pie>
+                    </PieChart>
+                  </ChartContainer>
               </div>
             </CardContent>
           </Card>
