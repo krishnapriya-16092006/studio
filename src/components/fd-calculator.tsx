@@ -30,7 +30,7 @@ import { suggestInterestRates, type InterestRateSuggestionsOutput } from "@/ai/f
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "./ui/chart";
 
 const formSchema = z.object({
-  principal: z.coerce.number().min(1, { message: "Principal must be at least 1." }),
+  principal: z.coerce.number().min(1, { message: "Amount must be at least 1." }),
   rate: z.coerce.number().min(0.1, { message: "Interest rate must be positive." }).max(100, { message: "Rate seems too high." }),
   term: z.coerce.number().int().min(1, { message: "Term must be at least 1 month." }),
   compoundingFrequency: z.enum(["1", "2", "4", "12"]),
@@ -134,13 +134,13 @@ export default function FdCalculator() {
   };
 
   const pieChartData = result ? [
-    { name: 'Principal Amount', value: result.principal, fill: 'hsl(var(--chart-2))' },
+    { name: 'Amount', value: result.principal, fill: 'hsl(var(--chart-2))' },
     { name: 'Total Interest Earned', value: result.interestEarned, fill: 'hsl(var(--accent))' },
   ] : [];
 
   const chartConfig = {
     principal: {
-      label: "Principal Amount",
+      label: "Amount",
       color: "hsl(var(--chart-2))",
     },
     interest: {
@@ -172,7 +172,7 @@ export default function FdCalculator() {
                 name="principal"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Principal Amount (₹)</FormLabel>
+                    <FormLabel>Amount (₹)</FormLabel>
                     <FormControl>
                       <Input type="number" placeholder="e.g., 100000" {...field} />
                     </FormControl>
@@ -269,7 +269,7 @@ export default function FdCalculator() {
               <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
                 <div className="text-center">
                    <h3 className="font-headline text-xl font-semibold mb-4">
-                    Principal vs. Interest
+                    Amount vs. Interest
                   </h3>
                    <ChartContainer config={chartConfig} className="mx-auto aspect-square h-[250px]">
                       <PieChart>
