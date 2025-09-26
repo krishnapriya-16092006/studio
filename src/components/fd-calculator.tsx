@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, BarChart, CartesianGrid, XAxis, YAxis, Bar } from "recharts";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -38,11 +38,18 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>;
 
+interface YearlyData {
+    year: string;
+    closingBalance: number;
+    interestEarned: number;
+}
+  
 interface CalculationResult {
   maturityAmount: number;
   interestEarned: number;
   principal: number;
   term: number;
+  yearlyData: YearlyData[];
 }
 
 export default function FdCalculator() {
@@ -74,12 +81,30 @@ export default function FdCalculator() {
 
       const maturityAmount = p * Math.pow(1 + r / n, n * t);
       const interestEarned = maturityAmount - p;
+      
+      const yearlyData: YearlyData[] = [];
+      const totalYears = Math.ceil(values.term / 12);
+      let previousYearBalance = p;
+
+      for (let year = 1; year <= totalYears; year++) {
+        const termInYears = Math.min(year, t);
+        const closingBalance = p * Math.pow(1 + r / n, n * termInYears);
+        const yearlyInterest = closingBalance - previousYearBalance;
+        
+        yearlyData.push({
+          year: `Year #${year}`,
+          closingBalance: closingBalance,
+          interestEarned: yearlyInterest,
+        });
+        previousYearBalance = closingBalance;
+      }
 
       setResult({
         maturityAmount,
         interestEarned,
         principal: p,
-        term: values.term
+        term: values.term,
+        yearlyData,
       });
       setIsCalculating(false);
     }, 500);
@@ -108,7 +133,7 @@ export default function FdCalculator() {
     }).format(value);
   };
 
-  const chartData = result ? [
+  const pieChartData = result ? [
     { name: 'Principal Amount', value: result.principal, fill: 'hsl(var(--chart-2))' },
     { name: 'Total Interest Earned', value: result.interestEarned, fill: 'hsl(var(--accent))' },
   ] : [];
@@ -121,6 +146,14 @@ export default function FdCalculator() {
     interest: {
       label: "Total Interest Earned",
       color: "hsl(var(--accent))",
+    },
+    closingBalance: {
+      label: "Closing Balance",
+      color: "hsl(var(--chart-1))",
+    },
+    interestEarned: {
+      label: "Interest Earned",
+      color: "hsl(var(--chart-2))",
     },
   };
 
@@ -233,37 +266,78 @@ export default function FdCalculator() {
                 </div>
               </div>
 
-              <div className="text-center">
-                 <h3 className="font-headline text-xl font-semibold mb-4">
-                  Principal vs. Interest
-                </h3>
-                 <ChartContainer config={chartConfig} className="mx-auto aspect-square h-[250px]">
-                    <PieChart>
-                      <ChartTooltip
-                        cursor={false}
-                        content={<ChartTooltipContent 
-                          hideLabel 
-                          formatter={(value, name) => (
-                            <div className="flex flex-col">
-                              <span className="font-bold">{name}</span>
-                              <span>{formatCurrency(value as number)}</span>
-                            </div>
-                          )}
-                        />}
-                      />
-                      <Pie
-                        data={chartData}
-                        dataKey="value"
-                        nameKey="name"
-                        innerRadius={60}
-                        strokeWidth={5}
-                      >
-                         {chartData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={entry.fill} />
-                        ))}
-                      </Pie>
-                    </PieChart>
-                  </ChartContainer>
+              <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+                <div className="text-center">
+                   <h3 className="font-headline text-xl font-semibold mb-4">
+                    Principal vs. Interest
+                  </h3>
+                   <ChartContainer config={chartConfig} className="mx-auto aspect-square h-[250px]">
+                      <PieChart>
+                        <ChartTooltip
+                          cursor={false}
+                          content={<ChartTooltipContent 
+                            hideLabel 
+                            formatter={(value, name) => (
+                              <div className="flex flex-col">
+                                <span className="font-bold">{name}</span>
+                                <span>{formatCurrency(value as number)}</span>
+                              </div>
+                            )}
+                          />}
+                        />
+                        <Pie
+                          data={pieChartData}
+                          dataKey="value"
+                          nameKey="name"
+                          innerRadius={60}
+                          strokeWidth={5}
+                        >
+                           {pieChartData.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={entry.fill} />
+                          ))}
+                        </Pie>
+                      </PieChart>
+                    </ChartContainer>
+                </div>
+                <div className="text-center">
+                    <h3 className="font-headline text-xl font-semibold mb-4">
+                        FD Amount Over the Period
+                    </h3>
+                    <ChartContainer config={chartConfig} className="mx-auto aspect-video h-[250px]">
+                        <BarChart data={result.yearlyData}>
+                            <CartesianGrid vertical={false} />
+                            <XAxis
+                                dataKey="year"
+                                tickLine={false}
+                                tickMargin={10}
+                                axisLine={false}
+                                tickFormatter={(value) => value.substring(0, 8)}
+                            />
+                            <YAxis
+                                tickFormatter={(value) => formatCurrency(value as number).replace(/₹|,/g, '').replace('.00', '')}
+                                type="number"
+                                allowDecimals={false}
+                            />
+                            <ChartTooltip
+                                content={
+                                <ChartTooltipContent
+                                    formatter={(value, name) => (
+                                    <div className="flex flex-col">
+                                        <span className="font-bold">{chartConfig[name as keyof typeof chartConfig].label}</span>
+                                        <span>{formatCurrency(value as number)}</span>
+                                    </div>
+                                    )}
+                                />
+                                }
+                            />
+                            <Bar dataKey="closingBalance" fill="hsl(var(--chart-1))" radius={4} />
+                            <Bar dataKey="interestEarned" fill="hsl(var(--chart-2))" radius={4} />
+                        </BarChart>
+                    </ChartContainer>
+                     <p className="text-sm text-muted-foreground mt-2">
+                        Closing Balance is displayed left and the Interest Earned on right, for each year.
+                    </p>
+                </div>
               </div>
             </CardContent>
           </Card>
