@@ -318,24 +318,34 @@ export default function FdCalculator() {
                                 type="number"
                                 allowDecimals={false}
                             />
-                            <ChartTooltip
+                             <ChartTooltip
                                 content={
                                 <ChartTooltipContent
-                                    formatter={(value, name) => (
-                                    <div className="flex flex-col">
-                                        <span className="font-bold">{chartConfig[name as keyof typeof chartConfig].label}</span>
-                                        <span>{formatCurrency(value as number)}</span>
-                                    </div>
-                                    )}
+                                    formatter={(value, name, props) => {
+                                        const { payload } = props;
+                                        return (
+                                        <div className="flex flex-col">
+                                            <span className="font-bold">Total: {formatCurrency(payload.closingBalance)}</span>
+                                            <div className="flex items-center">
+                                                <div className="w-2 h-2 rounded-full mr-2" style={{backgroundColor: 'hsl(var(--chart-1))'}}/>
+                                                <span>Opening: {formatCurrency(payload.closingBalance - payload.interestEarned)}</span>
+                                            </div>
+                                            <div className="flex items-center">
+                                                <div className="w-2 h-2 rounded-full mr-2" style={{backgroundColor: 'hsl(var(--chart-2))'}}/>
+                                                <span>Interest: {formatCurrency(payload.interestEarned)}</span>
+                                            </div>
+                                        </div>
+                                    )}}
+                                    labelFormatter={() => ''}
                                 />
                                 }
                             />
-                            <Bar dataKey="closingBalance" fill="hsl(var(--chart-1))" radius={4} />
-                            <Bar dataKey="interestEarned" fill="hsl(var(--chart-2))" radius={4} />
+                            <Bar dataKey="closingBalance" fill="hsl(var(--chart-1))" radius={4} stackId="a" />
+                            <Bar dataKey="interestEarned" fill="hsl(var(--chart-2))" radius={4} stackId="a" />
                         </BarChart>
                     </ChartContainer>
                      <p className="text-sm text-muted-foreground mt-2">
-                        Closing Balance is displayed left and the Interest Earned on right, for each year.
+                        Yearly growth showing opening balance and interest earned.
                     </p>
                 </div>
               </div>
